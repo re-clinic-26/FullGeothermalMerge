@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { reportHeightToHost, scrollToTarget, scrollToTop } from './lib/embedScroll';
-import { SiteHeader } from './components/SiteHeader';
+import SiteHeader from './components/SiteHeader';
 import { SiteFooter } from './components/SiteFooter';
 import { Hero } from './components/Hero';
 import { Introduction } from './components/Introduction';
