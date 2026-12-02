@@ -1,0 +1,17 @@
+@media (max-width: 899px), (max-height: 540px) {
+  .hero { padding-block: clamp(14px, 5vh, 28px); }
+  .title { gap: 8px; margin-bottom: 6px; }
+  .title h1 { font-size: clamp(25px, 5vw, 36px); line-height: 1.12; }
+  .title svg { width: 26px; height: 26px; flex: none; }
+  .subtitle { margin-bottom: 6px; font-size: clamp(14px, 3.5vw, 19px); }
+  .description { margin-bottom: 0; font-size: 14px; }
+  .arrow { display: none; }
+}
+
+@media (max-height: 300px) {
+  .hero { padding-block: 10px; }
+  .body { padding-inline: 12px; }
+  .title { margin-bottom: 4px; }
+  .subtitle { margin-bottom: 4px; font-size: 13px; line-height: 1.25; }
+  .description { font-size: 13px; line-height: 1.35; }
+}

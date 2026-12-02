@@ -1,0 +1,89 @@
+.compact {
+  display: none;
+}
+
+@media (max-width: 899px), (max-height: 540px) {
+  .desktop { display: none; }
+  .compact { display: block; }
+  .bar { background: #fff; backdrop-filter: none; }
+
+  .menuButton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 14px;
+    text-align: left;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .menuTitle { min-width: 0; }
+
+  .menuLabel {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 4px;
+    color: #155e75;
+  }
+
+  .menuButton[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  .menu {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: min(26rem, calc(100vh - 4.5rem));
+    max-height: min(26rem, calc(100dvh - 4.5rem));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 0 12px 8px;
+    border: 1px solid #e2e8f0;
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    background: #fff;
+    box-shadow: 0 10px 24px #0f172a29;
+    color: #0f172a;
+    font-size: 14px;
+  }
+
+  .menu[hidden] { display: none; }
+
+  .menu h3 {
+    position: sticky;
+    top: 0;
+    padding: 8px 8px 4px;
+    background: #fff;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .menu :is(button, a) {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 8px;
+    border-radius: 6px;
+    text-align: left;
+  }
+
+  .menu button span { font-weight: 650; }
+  .menu [aria-current] { background: #cffafe; }
+  .menu :is(button, a):hover { background: #f1f5f9; }
+  .menu [aria-current]:hover { background: #a5f3fc; }
+
+  .compact :is(button, a):focus-visible {
+    outline: 2px solid #0e7490;
+    outline-offset: -2px;
+  }
+
+  .portalLinks {
+    border-top: 1px solid #e2e8f0;
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}

@@ -1,11 +1,37 @@
 # Embedding the learning portal in Wix
 
+## Fixed-height mobile embed
+
+Use this HTML in a Wix Embed Code element sized to the space you want the
+portal to occupy. The iframe fills that element and the portal scrolls inside it.
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+<iframe
+  src="https://re-clinic-26.github.io/FullGeothermalMerge/?embed=viewport"
+  title="Geothermal Learning Portal"
+  allow="fullscreen">
+</iframe>
+```
+
+Set the Wix element's height in the mobile layout. The portal uses a compact
+Browse menu on narrow or short screens, so chapters, sections, resources, and
+the glossary remain reachable within the frame. The `embed=viewport` option
+keeps scrolling inside the portal and stops it from requesting a taller frame.
+
+## Full-height embed
+
 The portal is a single long-scrolling page. Inside a Wix **Embed a Site / HTML
 iframe** element it loses control of the scrollbar: if the iframe is sized to the
 full page, the *Wix* page scrolls and `window.scrollTo` inside the iframe does
 nothing. That is why the 1.2 / 1.3 section buttons looked dead.
 
-The portal now handles this in `learning-portal/src/lib/embedScroll.ts`:
+With the portal URL without `embed=viewport`, the scrolling behavior in
+`learning-portal/src/lib/embedScroll.ts` is as follows.
 
 - If the iframe has its own scrollbar, it scrolls itself (unchanged behaviour).
 - If it does not, it calls `scrollIntoView` (which bubbles to the host page) and
@@ -20,7 +46,7 @@ Messages sent to the parent window:
 | `gen-portal-height` | `{ height }` | the portal's full rendered height in px |
 | `geo-height` | `{ height }` | `document.documentElement.scrollHeight` in px, sent by the script in `learning-portal/index.html` on load, resize, and body size changes |
 
-## Velo code for the Wix page
+### Velo code for the Wix page
 
 Turn on Dev Mode, select the embed element (its ID is usually `#html1`), and add
 this to the page's code file:

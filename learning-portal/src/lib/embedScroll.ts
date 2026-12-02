@@ -20,6 +20,12 @@ const isEmbedded = () => {
   }
 };
 
+const isViewportEmbed = () =>
+  isEmbedded() && new URLSearchParams(window.location.search).get('embed') === 'viewport';
+
+export const getChapterNavOffset = () =>
+  (document.getElementById('chapter-nav')?.offsetHeight ?? 0) + 8;
+
 /** True when this document has its own scrollbar (standalone, or a short iframe). */
 const canScrollSelf = () =>
   document.documentElement.scrollHeight - window.innerHeight > 4;
@@ -40,21 +46,21 @@ const postToHost = (message: Record<string, unknown>) => {
  * Scroll so that `target` sits `offset` pixels below the top of the viewport.
  * `top` is the absolute document position we would scroll to on our own.
  */
-export function scrollToTarget(target: Element, offset = 0) {
-  const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+export function scrollToTarget(target: Element, offset = 0, behavior: ScrollBehavior = 'smooth') {
+  const top = target.getBoundingClientRect().top + window.scrollY;
 
-  if (canScrollSelf()) {
-    window.scrollTo({ top, behavior: 'smooth' });
+  if (!isEmbedded() || isViewportEmbed() || canScrollSelf()) {
+    window.scrollTo({ top: top - offset, behavior });
     return;
   }
 
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target.scrollIntoView({ behavior, block: 'start' });
   postToHost({ type: SCROLL_MESSAGE, top: Math.max(0, Math.round(top)), offset });
 }
 
 /** Scroll back to the top of the portal, embedded or not. */
 export function scrollToTop() {
-  if (canScrollSelf()) {
+  if (!isEmbedded() || isViewportEmbed() || canScrollSelf()) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
@@ -68,7 +74,7 @@ export function scrollToTop() {
  * iframe to the whole portal instead of clipping it. Returns a cleanup function.
  */
 export function reportHeightToHost() {
-  if (!isEmbedded() || typeof ResizeObserver === 'undefined') {
+  if (!isEmbedded() || isViewportEmbed() || typeof ResizeObserver === 'undefined') {
     return () => {};
   }
 

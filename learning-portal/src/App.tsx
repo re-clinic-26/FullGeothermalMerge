@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { reportHeightToHost, scrollToTarget, scrollToTop } from './lib/embedScroll';
+import { getChapterNavOffset, reportHeightToHost, scrollToTarget, scrollToTop } from './lib/embedScroll';
 import SiteHeader from './components/SiteHeader';
 import { SiteFooter } from './components/SiteFooter';
 import { Hero } from './components/Hero';
@@ -23,6 +23,7 @@ import { GlossaryPage } from './components/GlossaryPage';
 import { ResourcesPage } from './components/ResourcesPage';
 import { TableOfContents } from './components/TableOfContents';
 import { chapter3Quiz } from './data/quizzes';
+import styles from './App.module.css';
 
 type ChapterId = 'chapter-1' | 'chapter-2' | 'chapter-3';
 type AppView = 'portal' | 'resources' | 'glossary';
@@ -161,7 +162,7 @@ export default function App() {
     }
 
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 220;
+      const readingLine = Math.min(getChapterNavOffset() + 24, window.innerHeight - 1);
 
       for (const section of visibleSections) {
         const element = document.getElementById(section.id);
@@ -169,8 +170,8 @@ export default function App() {
           continue;
         }
 
-        const { offsetTop, offsetHeight } = element;
-        if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
+        const { top, bottom } = element.getBoundingClientRect();
+        if (top <= readingLine && bottom > readingLine) {
           setActiveSection(section.id);
           break;
         }
@@ -178,23 +179,20 @@ export default function App() {
     };
 
     window.addEventListener('scroll', handleScroll);
+    window.addEventListener('resize', handleScroll);
     handleScroll();
 
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
   }, [currentView, visibleSections]);
 
-  useEffect(() => {
-    if (currentView !== 'portal') {
-      return;
-    }
-
-    const chapterNav = document.getElementById('chapter-nav');
-    if (!chapterNav) {
-      return;
-    }
-
-    scrollToTarget(chapterNav, 24);
-  }, [currentChapter, currentView]);
+  const navigateToChapter = (chapter: ChapterId) => {
+    setCurrentChapter(chapter);
+    const start = document.getElementById('chapter-nav-start');
+    if (start) scrollToTarget(start);
+  };
 
   const buildPath = (view: AppView) => {
     const base = import.meta.env.BASE_URL?.replace(/\/$/, '') || '';
@@ -204,7 +202,7 @@ export default function App() {
   };
 
   const navigateToView = (view: AppView) => {
-    const nextPath = buildPath(view);
+    const nextPath = buildPath(view) + window.location.search;
     window.history.pushState({}, '', nextPath);
     setCurrentView(view);
     scrollToTop();
@@ -213,42 +211,25 @@ export default function App() {
   return (
     <div className="bg-gradient-to-br from-slate-50 via-blue-50 to-emerald-50">
       <SiteHeader />
+      {currentView === 'portal' && <Hero />}
+      <div id="chapter-nav-start" />
+      <TableOfContents
+        chapters={chapters}
+        currentChapter={currentChapter}
+        setCurrentChapter={navigateToChapter}
+        activeSection={activeSection}
+        setActiveSection={setActiveSection}
+        visibleSections={visibleSections}
+        currentView={currentView}
+        onNavigatePortal={() => navigateToView('portal')}
+        onNavigateResources={() => navigateToView('resources')}
+        onNavigateGlossary={() => navigateToView('glossary')}
+      />
       {currentView === 'portal' ? (
-        <>
-          <Hero />
-          <TableOfContents
-            chapters={chapters}
-            currentChapter={currentChapter}
-            setCurrentChapter={setCurrentChapter}
-            activeSection={activeSection}
-            setActiveSection={setActiveSection}
-            visibleSections={visibleSections}
-            currentView={currentView}
-            onNavigatePortal={() => navigateToView('portal')}
-            onNavigateResources={() => navigateToView('resources')}
-            onNavigateGlossary={() => navigateToView('glossary')}
-          />
-          <div className="relative">
-            <ChapterContent currentChapter={currentChapter} />
-          </div>
-        </>
-      ) : (
-        <>
-          <TableOfContents
-            chapters={chapters}
-            currentChapter={currentChapter}
-            setCurrentChapter={setCurrentChapter}
-            activeSection={activeSection}
-            setActiveSection={setActiveSection}
-            visibleSections={visibleSections}
-            currentView={currentView}
-            onNavigatePortal={() => navigateToView('portal')}
-            onNavigateResources={() => navigateToView('resources')}
-            onNavigateGlossary={() => navigateToView('glossary')}
-          />
-          {currentView === 'resources' ? <ResourcesPage /> : <GlossaryPage />}
-        </>
-      )}
+        <div className={`${styles.content} relative`}>
+          <ChapterContent currentChapter={currentChapter} />
+        </div>
+      ) : currentView === 'resources' ? <ResourcesPage /> : <GlossaryPage />}
       <SiteFooter />
     </div>
   );

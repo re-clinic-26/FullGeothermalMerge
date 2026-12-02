@@ -1,7 +1,8 @@
 import { motion } from 'motion/react';
-import { Menu, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { scrollToTarget } from '../lib/embedScroll';
+import { ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { getChapterNavOffset, scrollToTarget } from '../lib/embedScroll';
+import styles from './TableOfContents.module.css';
 
 type ChapterId = 'chapter-1' | 'chapter-2' | 'chapter-3';
 
@@ -43,22 +44,33 @@ export function TableOfContents({
   onNavigateResources,
   onNavigateGlossary
 }: TableOfContentsProps) {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const activeChapter = chapters.find((chapter) => chapter.id === currentChapter);
 
   useEffect(() => {
-    setIsMobileMenuOpen(false);
+    setMenuOpen(false);
   }, [currentChapter, currentView]);
 
-  const scrollToSection = (id: string) => {
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButton.current?.focus({ preventScroll: true });
+  };
+
+  const chooseFromMenu = (action: () => void) => {
+    closeMenu();
+    action();
+  };
+
+  const scrollToSection = (id: string, behavior: ScrollBehavior = 'smooth') => {
     const element = document.getElementById(id);
     if (!element) {
       return;
     }
 
-    // Embedded in a host page the scroll spy never fires, so light the button up here.
+    // Full-height embeds may leave scrolling to the host page.
     setActiveSection(id);
-    scrollToTarget(element, 120);
+    scrollToTarget(element, getChapterNavOffset(), behavior);
   };
 
   const navButtonClass = (isActive: boolean) =>
@@ -77,9 +89,12 @@ export function TableOfContents({
   return (
     <section
       id="chapter-nav"
-      className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 shadow-md backdrop-blur"
+      className={`${styles.bar} sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 shadow-md backdrop-blur`}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen) closeMenu();
+      }}
     >
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+      <div className={`${styles.desktop} mx-auto max-w-7xl px-4 py-4 sm:px-6`}>
           <div className="flex items-center justify-between gap-4">
             <div>
               <a
@@ -106,16 +121,7 @@ export function TableOfContents({
               </h2>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen((current) => !current)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-950 shadow-md shadow-slate-300/30 transition hover:bg-slate-100 md:hidden"
-              aria-label="Toggle chapter navigation"
-            >
-              {isMobileMenuOpen ? <X className="h-5 w-5 text-slate-950" /> : <Menu className="h-5 w-5 text-slate-950" />}
-            </button>
-
-            <nav className="hidden items-center gap-3 md:flex">
+            <nav className="flex items-center gap-3" aria-label="Chapters and portal pages">
               {currentView === 'portal' ? (
                 <>
                   {chapters.map((chapter) => {
@@ -171,68 +177,6 @@ export function TableOfContents({
             </nav>
           </div>
 
-          {isMobileMenuOpen ? (
-            <div className="mt-4 space-y-3 md:hidden">
-              <div className="grid grid-cols-1 gap-2">
-                {currentView === 'portal'
-                  ? chapters.map((chapter) => {
-                      const isActive = chapter.id === currentChapter;
-
-                      return (
-                        <button
-                          key={chapter.id}
-                          type="button"
-                          onClick={() => setCurrentChapter(chapter.id)}
-                          className={`rounded-2xl px-4 py-3 text-left transition ${
-                            isActive
-                              ? 'border border-cyan-300/80 bg-cyan-200 text-slate-950 shadow-md shadow-cyan-200/60'
-                              : 'border border-slate-400/70 bg-slate-900 text-slate-100 shadow-sm'
-                          }`}
-                        >
-                          <div className="font-semibold">{chapter.title}</div>
-                          <div className={`text-sm ${isActive ? 'text-slate-900/80' : 'text-slate-300'}`}>
-                            {chapter.subtitle}
-                          </div>
-                        </button>
-                      );
-                    })
-                  : null}
-
-                {currentView === 'portal' ? (
-                  <button
-                    type="button"
-                    onClick={onNavigateGlossary}
-                    className="rounded-2xl border border-slate-400/70 bg-slate-900 px-4 py-3 text-left text-slate-100 shadow-sm transition"
-                  >
-                    <div className="font-semibold">Glossary</div>
-                    <div className="text-sm text-slate-300">Browse key geothermal terms</div>
-                  </button>
-                ) : null}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (currentView !== 'portal') {
-                      onNavigatePortal();
-                    } else {
-                      onNavigateResources();
-                    }
-                  }}
-                  className={`rounded-2xl px-4 py-3 text-left transition ${
-                    currentView !== 'portal'
-                      ? 'border border-emerald-900 bg-emerald-900 text-white shadow-sm'
-                      : 'border border-slate-400/70 bg-slate-900 text-slate-100 shadow-sm'
-                  }`}
-                >
-                  <div className="font-semibold">{currentView !== 'portal' ? 'Back To Portal' : 'Resources'}</div>
-                  <div className={`text-sm ${currentView !== 'portal' ? 'text-white/80' : 'text-slate-300'}`}>
-                    {currentView !== 'portal' ? 'Return to chapter view' : 'Browse all resource cards'}
-                  </div>
-                </button>
-              </div>
-            </div>
-          ) : null}
-
           {currentView === 'portal' ? (
             <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
               {visibleSections.map((section) => {
@@ -243,6 +187,7 @@ export function TableOfContents({
                     key={section.id}
                     type="button"
                     onClick={() => scrollToSection(section.id)}
+                    aria-current={isActive ? 'location' : undefined}
                     className={`rounded-full border px-3.5 py-2 text-sm font-medium shadow-sm transition ${
                       isActive
                         ? 'border-cyan-300/70 bg-cyan-100 text-slate-950 shadow-cyan-950/20'
@@ -261,7 +206,74 @@ export function TableOfContents({
                 : 'Browse glossary terms and definitions from the shared Airtable glossary.'}
             </div>
           )}
-        </div>
-      </section>
+      </div>
+
+      <div className={styles.compact}>
+        <button
+          ref={menuButton}
+          type="button"
+          className={styles.menuButton}
+          aria-expanded={menuOpen}
+          aria-controls="chapter-menu"
+          onClick={() => {
+            if (!menuOpen && (menuButton.current?.getBoundingClientRect().top ?? 0) > 8) {
+              const start = document.getElementById('chapter-nav-start');
+              if (start) scrollToTarget(start, 0, 'auto');
+            }
+            setMenuOpen(!menuOpen);
+          }}
+        >
+          <span className={styles.menuTitle}>
+            {currentView === 'portal' ? `${activeChapter?.title} / ${activeChapter?.subtitle}` : currentView === 'resources' ? 'Resource Library' : 'Glossary'}
+          </span>
+          <span className={styles.menuLabel}>Browse <ChevronDown size={16} aria-hidden="true" /></span>
+        </button>
+
+        <nav
+          className={styles.menu}
+          id="chapter-menu"
+          aria-label="Portal navigation"
+          hidden={!menuOpen}
+        >
+          {currentView === 'portal' && (
+            <>
+              <h3>Sections</h3>
+              <ul>
+                {visibleSections.map(({ id, number, label }) => (
+                  <li key={id}>
+                    <button type="button" aria-current={id === activeSection ? 'location' : undefined}
+                      onClick={() => chooseFromMenu(() => scrollToSection(id, 'auto'))}>
+                      <span>{number}</span> {label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <h3>Chapters</h3>
+              <ul>
+                {chapters.map(({ id, title, subtitle }) => (
+                  <li key={id}>
+                    <button type="button" aria-current={id === currentChapter ? 'true' : undefined}
+                      onClick={() => chooseFromMenu(() => setCurrentChapter(id))}>
+                      <span>{title}</span> {subtitle}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <ul className={styles.portalLinks}>
+            {currentView === 'portal' ? (
+              <>
+                <li><button type="button" onClick={() => chooseFromMenu(onNavigateResources)}>Resources</button></li>
+                <li><button type="button" onClick={() => chooseFromMenu(onNavigateGlossary)}>Glossary</button></li>
+              </>
+            ) : (
+              <li><button type="button" onClick={() => chooseFromMenu(onNavigatePortal)}>Back To Portal</button></li>
+            )}
+            <li><a href="https://renewable-energy.mit.edu/geothermal-energy-networks" target="_top">GEN Homepage</a></li>
+          </ul>
+        </nav>
+      </div>
+    </section>
   );
 }

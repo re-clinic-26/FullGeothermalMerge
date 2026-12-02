@@ -1,0 +1,15 @@
+@media (max-width: 899px), (max-height: 540px) {
+  .content {
+    overflow-x: clip;
+  }
+
+  .content > section[id] {
+    padding-block: clamp(1.25rem, 7vh, 2.75rem);
+  }
+
+  .content > section[id] h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+  }
+}
